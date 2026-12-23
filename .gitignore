@@ -1,0 +1,9 @@
+# Android / Gradle
+local.properties
+.gradle/
+build/
+.idea/
+*.iml
+
+# Secrets
+secrets.h

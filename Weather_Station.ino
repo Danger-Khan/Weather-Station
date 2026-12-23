@@ -25,8 +25,8 @@ SSD1306Wire display(0x3c, 14, 12);
 // ---------------------------------------------------------------------
 // NETWORK & MQTT CONFIGURATION
 // ---------------------------------------------------------------------
-const char* ssid        = "Khan";
-const char* password    = "DangerKhan0125@.";
+const char* ssid        = "YOUR_WIFI_SSID";
+const char* password    = "YOUR_WIFI_PASSWORD";
 const char* mqtt_server = "broker.hivemq.com";
 const int   mqtt_port   = 1883;
 const char* mqtt_topic  = "Danger-Khan/Weather-Station/telemetry";
