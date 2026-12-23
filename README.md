@@ -1,79 +1,58 @@
-🌤️ Danger-Khan Weather Station
-An end-to-end, real-time IoT weather monitoring system powered by the ESP8266 microchip, DHT11 sensor, built-in OLED display, and HiveMQ Cloud MQTT Broker. Telemetry data is broadcast live to a responsive, HTTPS-compliant web dashboard hosted on GitHub Pages.
-🌐 Live Web Dashboard
-View the real-time weather metrics live in your browser:
-👉 Danger-Khan Weather Station Web HMI
-✨ Features
- * Local Telemetry Display: Real-time updates on the built-in 0.96" SSD1306 OLED screen, operational even when offline.
- * Non-Blocking Architecture: Continuous local sensor sampling and screen rendering decoupled from Wi-Fi reconnection cycles.
- * Secure WebSockets (WSS): Encrypted telemetry streaming on Port 8884 with /mqtt path compliance for web browsers.
- * Dual-Node Support (Publish/Subscribe): Modular topic structure allowing multiple independent hardware nodes (e.g., main weather sensor node + tipping-bucket rain gauge node).
- * Responsive Dark-Mode Web Dashboard: Clean UI built with vanilla HTML/CSS and Paho MQTT WebSockets engine.
-📐 System Architecture
-[ Sensor Node 1: ESP8266 ]
-   ├─ DHT11 (Temp/Humid) ──────► HiveMQ MQTT Cloud Broker ◄───── [ GitHub Pages Web HMI ]
-   └─ OLED Display (Local)        (broker.hivemq.com)               (WSS Port 8884 /mqtt)
-                                          ▲
-[ Rain Node 2: ESP8266 ]                 │
-   └─ Tipping Bucket Gauge ──────────────┘
+# Weather Station
 
-🔌 Hardware Pin Mapping
-Node 1: Weather Station (ESP8266 + Integrated OLED + DHT11)
-| Module | Pin Function | NodeMCU Board Pin | ESP8266 GPIO Pin | Notes |
-|---|---|---|---|---|
-| OLED Display | SDA | D6 | GPIO 14 | Hardwired on-board |
-| OLED Display | SCL | D5 | GPIO 12 | Hardwired on-board |
-| DHT11 Sensor | Data | D4 | GPIO 2 | Pull-up resistor configured |
-| Power | VCC / GND | 3V3 / G | — | System ground common |
-Node 2: Rain Meter (Optional Secondary Node)
-| Module | Pin Function | NodeMCU Board Pin | ESP8266 GPIO Pin | Notes |
-|---|---|---|---|---|
-| Reed Switch | Signal | D5 | GPIO 14 | Configured with INPUT_PULLUP & Interrupt |
-| Reed Switch | Ground | GND | — | Pin pulled LOW on magnet tip |
-🛠️ Software & Library Requirements
-Arduino IDE Libraries
-Install the following libraries via the Arduino Library Manager (Ctrl + Shift + I):
- * ESP8266 and ESP32 OLED driver by ThingPulse (<SSD1306Wire.h>)
- * DHT sensor library by Adafruit (<DHT.h>)
- * PubSubClient by Nick O'Leary (<PubSubClient.h>)
-Web Dependencies
- * Paho MQTT JavaScript Client (mqttws31.min.js) loaded via CDN.
-📡 MQTT Topic & Payload Specifications
- * Broker: broker.hivemq.com
- * TCP Port (Hardware): 1883
- * WSS Port (Web Client): 8884 (Path: /mqtt)
-1. Main Telemetry Topic
-Topic: Danger-Khan/Weather-Station/telemetry
-Update Frequency: Every 3 seconds
-Payload Example:
-{
-  "temperature": 28,
-  "humidity": 65
-}
+A live IoT weather station: an ESP8266 reads temperature and humidity, shows them on its OLED screen and publishes them over MQTT to a web dashboard and an Android app.
 
-2. Rain Gauge Topic
-Topic: Danger-Khan/Weather-Station/rain
-Update Frequency: Every 5 seconds
-Payload Example:
-{
-  "rainfall_mm": 1.12,
-  "tips": 4,
-  "is_raining": true
-}
+**[Open the live dashboard](https://danger-khan.github.io/Weather-Station/)** (it shows values only while a station is publishing)
 
-🚀 Installation & Setup
-1. Hardware Firmware Flash
- * Clone this repository:
-   git clone https://github.com/Danger-Khan/Weather-Station.git
+```
+DHT11 -> ESP8266 (OLED) -> broker.hivemq.com -> web dashboard (GitHub Pages)
+                                             -> Android app
+```
 
- * Open ESP8266_LST_Sensor.ino in the Arduino IDE.
- * Configure your local Wi-Fi credentials:
-   const char* ssid     = "YOUR_WIFI_SSID";
-const char* password = "YOUR_WIFI_PASSWORD";
+## What's here
 
- * Select board NodeMCU 1.0 (ESP-12E Module) and flash the code to your microchip.
-2. GitHub Pages Deployment
- * Upload index.html to the root directory of your GitHub repository.
- * Go to Settings \rightarrow Pages in your GitHub repository.
- * Set the source branch to main (or master) and save.
- * Your dashboard will be live at https://<username>.github.io/Weather-Station/.
+| Path | Contents |
+|---|---|
+| `Weather_Station.ino` | ESP8266 firmware (also has an ESP32 Wi-Fi include; the client ID code is ESP8266 only) |
+| `index.html` | Web dashboard: temperature, humidity, rain, battery and a trend chart |
+| `APK/` | Android app (Kotlin, Jetpack Compose) and a debug APK |
+
+## Hardware
+
+| Part | Pin | GPIO |
+|---|---|---|
+| DHT11 data | D4 | 2 |
+| OLED SDA (on-board) | D6 | 14 |
+| OLED SCL (on-board) | D5 | 12 |
+
+## Flash the firmware
+
+1. In the Arduino IDE, install these libraries: **ESP8266 and ESP32 OLED driver** (ThingPulse), **DHT sensor library** (Adafruit) and **PubSubClient** (Nick O'Leary).
+2. Open `Weather_Station.ino`.
+3. Replace `YOUR_WIFI_SSID` and `YOUR_WIFI_PASSWORD` with your network details. Do not commit real values.
+4. Select **NodeMCU 1.0 (ESP-12E Module)** and upload.
+
+## MQTT
+
+| Setting | Value |
+|---|---|
+| Broker | `broker.hivemq.com` |
+| Port | `1883` (firmware, Android app), `8884` with path `/mqtt` (web, secure WebSocket) |
+| Topic | `Danger-Khan/Weather-Station/telemetry` |
+| Interval | every 3 seconds |
+
+```json
+{ "temperature": 28, "humidity": 65 }
+```
+
+The dashboard and app also read optional `rain` (true/false) and `battery` (percent) keys from the same topic. The firmware in this repository does not send them, so those two cards stay empty or at their defaults. A separate rain-gauge sketch is not included.
+
+This is a **public broker**: anyone who knows the topic can read the readings or publish to it. Use a private broker for anything that matters.
+
+## Android app
+
+The app has a live dashboard with configurable modules, saved readings, and settings for the broker, port and topic. A debug build is in `APK/`.
+
+## Licence
+
+[GNU GPL v3](LICENSE)
